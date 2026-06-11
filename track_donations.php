@@ -55,7 +55,7 @@ $donations = $stmt->fetchAll();
                                     <td><?= e($donation['food_item']) ?><br><span class="small"><?= e($donation['description'] ?: 'No note') ?></span></td>
                                     <td><?= e($donation['quantity']) ?></td>
                                     <td><?= e($donation['pickup_address']) ?></td>
-                                    <td><?= e($donation['expiry_time']) ?></td>
+                                    <td><?= e(!empty($donation['expiry_time']) ? date('M j, Y H:i', strtotime($donation['expiry_time'])) : '—') ?></td>
                                     <td><span class="badge <?= e($donation['status']) ?>"><?= e(ucfirst($donation['status'])) ?></span></td>
                                 </tr>
                             <?php endforeach; ?>

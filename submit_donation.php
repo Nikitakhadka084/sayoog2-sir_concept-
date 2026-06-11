@@ -21,17 +21,32 @@ if ($foodItem === '' || $quantity === '' || $expiryTime === '' || $pickupAddress
     exit;
 }
 
-$stmt = $pdo->prepare('INSERT INTO donations (donor_id, food_item, quantity, expiry_time, pickup_address, phone, description) VALUES (:donor_id, :food_item, :quantity, :expiry_time, :pickup_address, :phone, :description)');
-$stmt->execute([
-    ':donor_id' => $user['id'],
-    ':food_item' => $foodItem,
-    ':quantity' => $quantity,
-    ':expiry_time' => $expiryTime,
-    ':pickup_address' => $pickupAddress,
-    ':phone' => $phone,
-    ':description' => $description,
-]);
+$formattedExpiryTime = null;
+$date = DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $expiryTime);
+if ($date instanceof DateTimeImmutable) {
+    $formattedExpiryTime = $date->format('Y-m-d H:i:s');
+} else {
+    $fallbackDate = new DateTimeImmutable($expiryTime);
+    $formattedExpiryTime = $fallbackDate->format('Y-m-d H:i:s');
+}
 
-setFlash('success', 'Donation created and published to the community feed.');
-header('Location: track_donations.php');
-exit;
+try {
+    $stmt = $pdo->prepare('INSERT INTO donations (donor_id, food_item, quantity, expiry_time, pickup_address, phone, description) VALUES (:donor_id, :food_item, :quantity, :expiry_time, :pickup_address, :phone, :description)');
+    $stmt->execute([
+        ':donor_id' => $user['id'],
+        ':food_item' => $foodItem,
+        ':quantity' => $quantity,
+        ':expiry_time' => $formattedExpiryTime,
+        ':pickup_address' => $pickupAddress,
+        ':phone' => $phone,
+        ':description' => $description,
+    ]);
+
+    setFlash('success', 'Donation created and published to the community feed.');
+    header('Location: track_donations.php');
+    exit;
+} catch (PDOException $e) {
+    setFlash('error', 'Unable to save the donation right now. Please try again.');
+    header('Location: create_donation.php');
+    exit;
+}
